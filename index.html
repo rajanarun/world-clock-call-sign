@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>World Clock</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e0e0e0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 24px;
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      color: #888;
+      text-transform: uppercase;
+    }
+
+    .cards {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .card {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 16px;
+      padding: 32px 40px;
+      text-align: center;
+      min-width: 220px;
+    }
+
+    .city {
+      font-size: 1rem;
+      color: #888;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .time {
+      font-size: 2.8rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 4px;
+    }
+
+    .date {
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px 32px;
+      border-radius: 12px;
+      border: 1px solid #2a2d3a;
+      font-size: 1rem;
+      letter-spacing: 0.05em;
+      transition: all 0.5s ease;
+    }
+
+    .dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      transition: background 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    .dot.green {
+      background: #22c55e;
+      box-shadow: 0 0 12px #22c55e99;
+    }
+
+    .dot.red {
+      background: #ef4444;
+      box-shadow: 0 0 12px #ef444499;
+    }
+  </style>
+</head>
+<body>
+  <h1>World Clock</h1>
+
+  <div class="cards">
+    <div class="card">
+      <div class="city">Seattle</div>
+      <div class="time" id="seattle-time">--:--:--</div>
+      <div class="date" id="seattle-date">-</div>
+    </div>
+    <div class="card">
+      <div class="city">Chennai</div>
+      <div class="time" id="chennai-time">--:--:--</div>
+      <div class="date" id="chennai-date">-</div>
+    </div>
+  </div>
+
+  <div class="status">
+    <div class="dot" id="indicator"></div>
+    <span id="status-text">Checking...</span>
+  </div>
+
+  <script>
+    function getTimeIn(timezone) {
+      const now = new Date();
+      const timeParts = new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone,
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      }).formatToParts(now);
+
+      const dateParts = new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone,
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }).formatToParts(now);
+
+      const get = (parts, type) => parts.find(p => p.type === type)?.value ?? '';
+
+      let hour = parseInt(get(timeParts, 'hour'), 10);
+      const minute = get(timeParts, 'minute');
+      const second = get(timeParts, 'second');
+
+      // Intl may return 24 for midnight in some environments
+      if (hour === 24) hour = 0;
+
+      const displayHour = String(hour).padStart(2, '0');
+      const timeStr = `${displayHour}:${minute}:${second}`;
+
+      const weekday = get(dateParts, 'weekday');
+      const month = get(dateParts, 'month');
+      const day = get(dateParts, 'day');
+      const year = get(dateParts, 'year');
+      const dateStr = `${weekday}, ${month} ${day}, ${year}`;
+
+      return { timeStr, dateStr, hour };
+    }
+
+    function isActive(hour) {
+      return hour >= 6 && hour < 23;
+    }
+
+    function update() {
+      const seattle = getTimeIn('America/Los_Angeles');
+      const chennai = getTimeIn('Asia/Kolkata');
+
+      document.getElementById('seattle-time').textContent = seattle.timeStr;
+      document.getElementById('seattle-date').textContent = seattle.dateStr;
+      document.getElementById('chennai-time').textContent = chennai.timeStr;
+      document.getElementById('chennai-date').textContent = chennai.dateStr;
+
+      const bothActive = isActive(seattle.hour) && isActive(chennai.hour);
+      const dot = document.getElementById('indicator');
+      const text = document.getElementById('status-text');
+
+      dot.className = 'dot ' + (bothActive ? 'green' : 'red');
+      text.textContent = bothActive
+        ? 'Both cities are in active hours (6am–11pm)'
+        : 'One or both cities are outside active hours';
+    }
+
+    update();
+    setInterval(update, 1000);
+  </script>
+</body>
+</html>
